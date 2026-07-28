@@ -469,6 +469,96 @@ export default function DevPortal({
     setIsAddingApp(false);
   };
 
+  // Sync DevPortal states from URL hash query params
+  useEffect(() => {
+    const syncFromHash = () => {
+      const hash = window.location.hash.replace('#', '');
+      const [path, queryString] = hash.split('?');
+      const params: Record<string, string> = {};
+      if (queryString) {
+        queryString.split('&').forEach(param => {
+          const [key, value] = param.split('=');
+          if (key) {
+            params[key.toLowerCase()] = value !== undefined ? decodeURIComponent(value) : '';
+          }
+        });
+      }
+
+      const isIam = 'iam' in params || params.tab === 'iam';
+      const isRegister = 'registerapp' in params || 'registerapp' === path;
+      const editAppId = params.editapp;
+      const manageAppId = params.manageapp;
+      const subtab = params.subtab;
+
+      if (isIam) {
+        setPortalTab('iam');
+        setIsAddingApp(false);
+        setEditingApp(null);
+        setManagingApp(null);
+      } else if (isRegister) {
+        setPortalTab('apps');
+        setIsAddingApp(true);
+        setEditingApp(null);
+        setManagingApp(null);
+      } else if (editAppId) {
+        setPortalTab('apps');
+        setIsAddingApp(false);
+        setManagingApp(null);
+        if (devApps.length > 0) {
+          const found = devApps.find(g => g.id === editAppId);
+          if (found) {
+            if (!editingApp || editingApp.id !== editAppId) {
+              loadAppFormForEdit(found);
+            }
+          } else {
+            setEditingApp(null);
+          }
+        }
+      } else if (manageAppId) {
+        setPortalTab('apps');
+        setIsAddingApp(false);
+        setEditingApp(null);
+        if (devApps.length > 0) {
+          const found = devApps.find(g => g.id === manageAppId);
+          if (found) {
+            if (!managingApp || managingApp.id !== manageAppId) {
+              setManagingApp(found);
+            }
+            if (subtab === 'collaborators' || subtab === 'achievements') {
+              if (manageSubTab !== subtab) {
+                setManageSubTab(subtab);
+              }
+            } else {
+              if (manageSubTab !== 'achievements') {
+                setManageSubTab('achievements');
+              }
+            }
+          } else {
+            setManagingApp(null);
+          }
+        }
+      } else {
+        setPortalTab('apps');
+        setIsAddingApp(false);
+        setEditingApp(null);
+        setManagingApp(null);
+      }
+    };
+
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash);
+    };
+  }, [devApps, editingApp?.id, managingApp?.id, manageSubTab]);
+
+  // Reset form when leaving adding or editing states
+  useEffect(() => {
+    if (!isAddingApp && !editingApp) {
+      resetAppForm();
+    }
+  }, [isAddingApp, editingApp]);
+
   const handleRegisterApp = async (e: FormEvent) => {
     e.preventDefault();
     const tags = formTags.split(',').map(t => t.trim()).filter(Boolean);
@@ -522,8 +612,7 @@ export default function DevPortal({
       const data = await res.json();
       if (res.ok && data.success) {
         showToastMsg('Game successfully registered!', 'success');
-        setIsAddingApp(false);
-        resetAppForm();
+        window.location.hash = '#developer';
         fetchDevAppsList();
         onRefreshStorefront();
       } else {
@@ -588,8 +677,7 @@ export default function DevPortal({
       const data = await res.json();
       if (res.ok && data.success) {
         showToastMsg('Game metadata updated successfully.', 'success');
-        setEditingApp(null);
-        resetAppForm();
+        window.location.hash = '#developer';
         fetchDevAppsList();
         onRefreshStorefront();
       } else {
@@ -721,7 +809,7 @@ export default function DevPortal({
         </div>
 
         {!isAddingApp && !editingApp && !managingApp && portalTab === 'apps' && (
-          <button className="btn btn-primary btn-sm" onClick={() => { resetAppForm(); setIsAddingApp(true); }}>
+          <button className="btn btn-primary btn-sm" onClick={() => { window.location.hash = '#developer?registerapp'; }}>
             <Plus size={16} /> Register New Game
           </button>
         )}
@@ -732,14 +820,14 @@ export default function DevPortal({
         <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '12px' }}>
           <button 
             className={`btn ${portalTab === 'apps' ? 'btn-primary' : 'btn-secondary'} btn-sm`}
-            onClick={() => setPortalTab('apps')}
+            onClick={() => { window.location.hash = '#developer'; }}
             style={{ borderRadius: '18px', padding: '6px 16px' }}
           >
             Applications Console
           </button>
           <button 
             className={`btn ${portalTab === 'iam' ? 'btn-primary' : 'btn-secondary'} btn-sm`}
-            onClick={() => setPortalTab('iam')}
+            onClick={() => { window.location.hash = '#developer?tab=iam'; }}
             style={{ borderRadius: '18px', padding: '6px 16px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
             <Shield size={14} /> Global Access Management (IAM)
@@ -922,7 +1010,7 @@ export default function DevPortal({
         <div className="glass-panel" style={{ padding: '32px' }}>
           <button 
             className="btn btn-secondary btn-sm" 
-            onClick={() => { setManagingApp(null); fetchDevAppsList(); }}
+            onClick={() => { window.location.hash = '#developer'; }}
             style={{ marginBottom: '24px' }}
           >
             <ArrowLeft size={16} /> Back to Developer Portal
@@ -939,14 +1027,14 @@ export default function DevPortal({
           <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '12px' }}>
             <button 
               className={`btn ${manageSubTab === 'achievements' ? 'btn-primary' : 'btn-secondary'} btn-sm`}
-              onClick={() => setManageSubTab('achievements')}
+              onClick={() => { window.location.hash = `#developer?manageapp=${managingApp.id}&subtab=achievements`; }}
               style={{ borderRadius: '18px', padding: '4px 16px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
               <Award size={14} /> Achievements
             </button>
             <button 
               className={`btn ${manageSubTab === 'collaborators' ? 'btn-primary' : 'btn-secondary'} btn-sm`}
-              onClick={() => setManageSubTab('collaborators')}
+              onClick={() => { window.location.hash = `#developer?manageapp=${managingApp.id}&subtab=collaborators`; }}
               style={{ borderRadius: '18px', padding: '4px 16px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
               <Users size={14} /> Collaborators
@@ -1242,7 +1330,7 @@ export default function DevPortal({
         <div className="glass-panel" style={{ padding: '32px' }}>
           <button 
             className="btn btn-secondary btn-sm" 
-            onClick={() => { setIsAddingApp(false); setEditingApp(null); resetAppForm(); }}
+            onClick={() => { window.location.hash = '#developer'; }}
             style={{ marginBottom: '24px' }}
           >
             <ArrowLeft size={16} /> Cancel
@@ -1960,14 +2048,14 @@ export default function DevPortal({
                         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                           <button 
                             className="btn btn-secondary btn-sm" 
-                            onClick={() => loadAppFormForEdit(app)}
+                            onClick={() => { window.location.hash = `#developer?editapp=${app.id}`; }}
                             disabled={isReadOnly}
                             style={{ opacity: isReadOnly ? 0.5 : 1 }}
                             title={isReadOnly ? "You do not have write access on this app" : "Edit details"}
                           >
                             Edit
                           </button>
-                          <button className="btn btn-outline-cyan btn-sm" onClick={() => { setManagingApp(app); setManageSubTab('achievements'); }}>
+                          <button className="btn btn-outline-cyan btn-sm" onClick={() => { window.location.hash = `#developer?manageapp=${app.id}&subtab=achievements`; }}>
                             Manage
                           </button>
                         </div>

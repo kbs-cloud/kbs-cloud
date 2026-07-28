@@ -16,15 +16,34 @@ import { Gamepad2, Layers, Settings, User as UserIcon, Download, FlaskConical } 
 import { startSSOBackgroundCheck } from './shared/auth/sso-helper';
 import { OfflineManager } from './shared/offlineDb';
 
+// Helper to parse current URL hash and query string params
+const parseHash = () => {
+  const hash = window.location.hash.replace('#', '');
+  const [path, queryString] = hash.split('?');
+  const pathParts = path.split('/');
+  const tab = pathParts[0];
+  const routeId = pathParts[1] || null;
+
+  const params: Record<string, string> = {};
+  if (queryString) {
+    queryString.split('&').forEach(param => {
+      const [key, value] = param.split('=');
+      if (key) {
+        params[key.toLowerCase()] = value !== undefined ? decodeURIComponent(value) : '';
+      }
+    });
+  }
+  return { tab, routeId, params };
+};
+
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loadingSession, setLoadingSession] = useState(true);
   const [activeTab, setActiveTab] = useState<'store' | 'library' | 'profile' | 'developer' | 'downloads' | 'testing'>(() => {
     const validTabs = ['store', 'library', 'profile', 'developer', 'downloads', 'testing'] as const;
-    const hash = window.location.hash.replace('#', '');
-    const tabPart = hash.split('/')[0];
-    if ((validTabs as readonly string[]).includes(tabPart)) {
-      return tabPart as typeof validTabs[number];
+    const { tab } = parseHash();
+    if ((validTabs as readonly string[]).includes(tab)) {
+      return tab as typeof validTabs[number];
     }
     return 'store';
   });
@@ -62,32 +81,101 @@ export default function App() {
 
   // Sync activeTab and selectedGame changes to the URL hash
   useEffect(() => {
-    let hash = `#${activeTab}`;
+    const currentHash = window.location.hash;
+    let newHash = `#${activeTab}`;
     if (selectedGame) {
-      hash += `/${selectedGame.id}`;
+      newHash += `/${selectedGame.id}`;
+    } else {
+      if (activeTab === 'developer') {
+        if (currentHash.startsWith('#developer?') || currentHash === '#developer') {
+          newHash = currentHash;
+        }
+      }
     }
-    if (window.location.hash !== hash) {
-      window.location.hash = hash;
+    if (window.location.hash !== newHash) {
+      window.location.hash = newHash;
     }
   }, [activeTab, selectedGame]);
+
+  // Dynamic SEO Head Updates
+  useEffect(() => {
+    let title = 'KBS Cloud Game Hub - Discover and Play Sci-Fi & Strategy Games';
+    let description = 'Discover and play premium sci-fi, simulation, and multiplayer strategy games on KBS Cloud. Integrated with KBS SSO for instant secure login and telemetry tracking.';
+
+    if (showLegal === 'privacy') {
+      title = 'Privacy Policy | KBS Cloud';
+      description = 'KBS Cloud Privacy Policy - Learn how we process user profiles, telemetry, and SSO authentication credentials securely.';
+    } else if (showLegal === 'terms') {
+      title = 'Terms of Service | KBS Cloud';
+      description = 'KBS Cloud Terms of Service - Usage rules, service level agreements, and account terms for the KBS Cloud Game Hub.';
+    } else if (selectedGame) {
+      const genreTag = selectedGame.tags && selectedGame.tags.length > 0 ? selectedGame.tags[0] : 'Game';
+      title = `${selectedGame.title} - ${genreTag} | KBS Cloud`;
+      description = selectedGame.description || `Play ${selectedGame.title} on KBS Cloud. Launch instantly with your KBS SSO account.`;
+    } else {
+      switch (activeTab) {
+        case 'library':
+          title = 'My Game Library | KBS Cloud Hub';
+          description = 'Access your personal KBS Cloud game collection, play installed titles, and launch Web & Native clients.';
+          break;
+        case 'profile':
+          title = 'User Profile & Settings | KBS Cloud Hub';
+          description = 'Manage your KBS Cloud profile, achievements, cloud saves, and linked SSO accounts.';
+          break;
+        case 'developer':
+          title = 'Developer Portal & Game SDK | KBS Cloud';
+          description = 'Publish indie games, manage telemetry webhooks, register OAuth clients, and integrate with the KBS SDK.';
+          break;
+        case 'downloads':
+          title = 'Downloads - Desktop & Mobile Clients | KBS Cloud';
+          description = 'Download official KBS Cloud launcher apps for Windows (Setup/Zip), Linux (AppImage), Android (APK), and macOS.';
+          break;
+        case 'testing':
+          title = 'Test Catalog & Staging Games | KBS Cloud';
+          description = 'Preview upcoming game prototypes, test builds, and experimental indie releases on KBS Cloud.';
+          break;
+        case 'store':
+        default:
+          title = 'KBS Cloud Game Hub - Discover and Play Sci-Fi & Strategy Games';
+          description = 'Discover and play premium sci-fi, simulation, and multiplayer strategy games on KBS Cloud.';
+          break;
+      }
+    }
+
+    document.title = title;
+    
+    const metaDescription = document.querySelector('meta[name="description"]');
+    if (metaDescription) {
+      metaDescription.setAttribute('content', description);
+    }
+
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', title);
+
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', description);
+
+    const twTitle = document.querySelector('meta[name="twitter:title"]');
+    if (twTitle) twTitle.setAttribute('content', title);
+
+    const twDesc = document.querySelector('meta[name="twitter:description"]');
+    if (twDesc) twDesc.setAttribute('content', description);
+  }, [activeTab, selectedGame, showLegal]);
 
   // Sync URL hash changes to activeTab and selectedGame (handles back/forward navigation, initial load, and games load)
   useEffect(() => {
     const validTabs = ['store', 'library', 'profile', 'developer', 'downloads', 'testing'] as const;
     
     const syncFromHash = () => {
-      const hash = window.location.hash.replace('#', '');
-      const parts = hash.split('/');
-      const tabPart = parts[0];
-      const gameId = parts[1];
+      const { tab, routeId } = parseHash();
 
-      if ((validTabs as readonly string[]).includes(tabPart)) {
+      if ((validTabs as readonly string[]).includes(tab)) {
         Promise.resolve().then(() => {
-          setActiveTab(tabPart as typeof validTabs[number]);
+          setActiveTab(tab as typeof validTabs[number]);
           
-          if (gameId) {
+          if (routeId) {
             if (games.length > 0) {
-              const foundGame = games.find(g => g.id === gameId);
+              const foundGame = games.find(g => g.id === routeId);
               if (foundGame) {
                 setSelectedGame(foundGame);
               } else {

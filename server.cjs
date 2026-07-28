@@ -2,6 +2,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const http = require('http');
 const { initDatabase, dbRun, dbGet, dbAll } = require('./db.cjs');
@@ -1370,18 +1371,135 @@ app.all('/api/coordinator/{*splat}', (req, res) => {
   });
 });
 
+// Explicit SEO file endpoints
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain');
+  const distPath = path.join(__dirname, 'dist', 'robots.txt');
+  const pubPath = path.join(__dirname, 'public', 'robots.txt');
+  res.sendFile(fs.existsSync(distPath) ? distPath : pubPath);
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  res.type('application/xml');
+  const distPath = path.join(__dirname, 'dist', 'sitemap.xml');
+  const pubPath = path.join(__dirname, 'public', 'sitemap.xml');
+  res.sendFile(fs.existsSync(distPath) ? distPath : pubPath);
+});
+
+app.get('/site.webmanifest', (req, res) => {
+  res.type('application/manifest+json');
+  const distPath = path.join(__dirname, 'dist', 'site.webmanifest');
+  const pubPath = path.join(__dirname, 'public', 'site.webmanifest');
+  res.sendFile(fs.existsSync(distPath) ? distPath : pubPath);
+});
+
+// Helper to render custom 404 HTML page for legacy paths or missing resources
+function send404Page(req, res) {
+  res.status(404).send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 - Page Not Found | KBS Cloud</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #0b0f19;
+      color: #f3f4f6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      padding: 48px 36px;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #818cf8;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 4px 12px;
+      border-radius: 9999px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+    p {
+      color: #9ca3af;
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+    code {
+      background: #1f2937;
+      color: #f43f5e;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-family: monospace;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 15px;
+      padding: 12px 24px;
+      border-radius: 10px;
+      text-decoration: none;
+      box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.4);
+      transition: all 0.2s ease;
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px 0 rgba(79, 70, 229, 0.6);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">404 Error</div>
+    <h1>Page Not Found</h1>
+    <p>The page <code>${req.path}</code> is no longer hosted on KBS Cloud or has been moved.</p>
+    <a href="/" class="btn">Return to Homepage</a>
+  </div>
+</body>
+</html>`);
+}
+
 // Serves dynamic uploader files
 app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
 
 // Serves the client SPA files in production
 app.use(express.static(path.join(__dirname, 'dist')));
 app.get('*splat', (req, res) => {
-  // If request is not for an API route, serve front-end index.html
-  if (!req.path.startsWith('/api')) {
-    res.sendFile(path.join(__dirname, 'dist', 'index.html'));
-  } else {
-    res.status(404).json({ error: 'Not Found' });
+  if (req.path === '/' || req.path === '/index.html') {
+    return res.sendFile(path.join(__dirname, 'dist', 'index.html'));
   }
+  if (req.path.startsWith('/api')) {
+    return res.status(404).json({ error: 'Not Found' });
+  }
+  send404Page(req, res);
 });
 
 app.listen(PORT, () => {
@@ -1430,7 +1548,10 @@ if (process.env.FRONTEND_PORT && String(process.env.FRONTEND_PORT) !== String(PO
   frontendApp.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
   frontendApp.use(express.static(path.join(__dirname, 'dist')));
   frontendApp.get('*splat', (req, res) => {
-    res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+    if (req.path === '/' || req.path === '/index.html') {
+      return res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+    }
+    send404Page(req, res);
   });
   frontendApp.listen(process.env.FRONTEND_PORT, () => {
     console.log(`KBS Cloud Hub static frontend server running on port ${process.env.FRONTEND_PORT}`);

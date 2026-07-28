@@ -1,0 +1,22 @@
+{
+  "name": "KBS Cloud Game Hub",
+  "short_name": "KBS Cloud",
+  "description": "Discover and play premium sci-fi, simulation, and multiplayer strategy games on KBS Cloud.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090a0f",
+  "theme_color": "#0d0f17",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

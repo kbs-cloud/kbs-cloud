@@ -3,24 +3,73 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="canonical" href="https://kbs-cloud.com" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d0f17" />
+    <meta name="robots" content="index, follow" />
     
-    <!-- SEO Optimization -->
+    <!-- Primary SEO Optimization -->
     <title>KBS Cloud Game Hub - Discover and Play Sci-Fi & Strategy Games</title>
     <meta name="description" content="Discover and play premium sci-fi, simulation, and multiplayer strategy games on KBS Cloud. Integrated with KBS SSO for instant secure login and telemetry tracking." />
-    <meta name="keywords" content="KBS Cloud, Star-Swarm, Ticker Clash, gaming hub, KBS Cloud client, web games, indie games, single sign-on" />
+    <meta name="keywords" content="KBS Cloud, Star-Swarm, Ticker Clash, Gridlock Neon, Alchemist's Crucible, Glimmerwood, Retrosweeper, gaming hub, KBS Cloud client, web games, indie games, single sign-on" />
     <meta name="author" content="KBS Cloud Team" />
 
     <!-- Open Graph (Facebook / LinkedIn) -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KBS Cloud Game Hub" />
     <meta property="og:title" content="KBS Cloud Game Hub - Discover and Play Sci-Fi & Strategy Games" />
-    <meta property="og:description" content="Launch multiplayer space strategy and real-time market simulators instantly using your KBS Auth account." />
+    <meta property="og:description" content="Launch multiplayer space strategy, real-time market simulators, and cyber strategy games instantly using your KBS Auth account." />
     <meta property="og:url" content="https://kbs-cloud.com" />
+    <meta property="og:image" content="https://kbs-cloud.com/logo.png" />
+    <meta property="og:image:alt" content="KBS Cloud Game Hub Logo" />
+    <meta property="og:locale" content="en_US" />
 
-    <!-- Twitter -->
+    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@KBSCloud" />
+    <meta name="twitter:creator" content="@KBSCloud" />
     <meta name="twitter:title" content="KBS Cloud Game Hub" />
-    <meta name="twitter:description" content="Launch multiplayer space strategy and real-time market simulators instantly." />
+    <meta name="twitter:description" content="Launch multiplayer space strategy and real-time market simulators instantly on KBS Cloud." />
+    <meta name="twitter:image" content="https://kbs-cloud.com/logo.png" />
+
+    <!-- Schema.org JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://kbs-cloud.com/#website",
+          "url": "https://kbs-cloud.com",
+          "name": "KBS Cloud Game Hub",
+          "description": "Discover and play premium sci-fi, simulation, and multiplayer strategy games.",
+          "inLanguage": "en-US"
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://kbs-cloud.com/#organization",
+          "name": "KBS Cloud",
+          "url": "https://kbs-cloud.com",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://kbs-cloud.com/logo.png"
+          }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "KBS Cloud Desktop & Web Hub",
+          "operatingSystem": "Web, Windows, macOS, Linux, Android",
+          "applicationCategory": "GameApplication",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          }
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,0 +1,10 @@
+# KBS Cloud Hub Robots Directive
+User-agent: *
+Allow: /
+Allow: /#store
+Allow: /#library
+Allow: /#downloads
+Allow: /#developer
+Allow: /pitch_deck.html
+
+Sitemap: https://kbs-cloud.com/sitemap.xml
