@@ -175,9 +175,13 @@ export default function App() {
           
           if (routeId) {
             if (games.length > 0) {
-              const foundGame = games.find(g => g.id === routeId);
+              const effectiveRouteId = routeId === 'craft-realm' ? 'thera' : routeId;
+              const foundGame = games.find(g => g.id === effectiveRouteId);
               if (foundGame) {
                 setSelectedGame(foundGame);
+                if (routeId === 'craft-realm') {
+                  window.location.hash = `#${tab}/thera`;
+                }
               } else {
                 setSelectedGame(null);
               }

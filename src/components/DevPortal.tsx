@@ -70,6 +70,7 @@ export default function DevPortal({
   const [formIcon, setFormIcon] = useState('🎮');
   const [formIsOnline, setFormIsOnline] = useState(false);
   const [formIsMultiplayer, setFormIsMultiplayer] = useState(false);
+  const [formIsPublished, setFormIsPublished] = useState(true);
   const [formWebsite, setFormWebsite] = useState('');
   const [formIsWebGame, setFormIsWebGame] = useState(true);
   const [formOs, setFormOs] = useState('');
@@ -394,6 +395,7 @@ export default function DevPortal({
     setFormIcon('');
     setFormIsOnline(true);
     setFormIsMultiplayer(true);
+    setFormIsPublished(true);
     setFormWebsite('');
     setFormIsWebGame(true);
     setFormBuildWindowsUrl('');
@@ -437,6 +439,7 @@ export default function DevPortal({
     setFormIcon(game.icon || '');
     setFormIsOnline(game.isOnline);
     setFormIsMultiplayer(game.isMultiplayer);
+    setFormIsPublished(game.isPublished !== false);
     setFormWebsite(game.website || '');
     const isWeb = !!(game.prod_url && game.prod_url.trim() !== '');
     setFormIsWebGame(isWeb);
@@ -605,6 +608,7 @@ export default function DevPortal({
           icon: formIcon,
           isOnline: formIsOnline,
           isMultiplayer: formIsMultiplayer,
+          isPublished: formIsPublished,
           website,
           buildUrls
         })
@@ -670,6 +674,7 @@ export default function DevPortal({
           icon: formIcon,
           isOnline: formIsOnline,
           isMultiplayer: formIsMultiplayer,
+          isPublished: formIsPublished,
           website,
           buildUrls
         })
@@ -1924,7 +1929,7 @@ export default function DevPortal({
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '20px', marginTop: '10px' }}>
+            <div style={{ display: 'flex', gap: '20px', marginTop: '10px', flexWrap: 'wrap' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                 <input type="checkbox" checked={formIsOnline} onChange={(e) => setFormIsOnline(e.target.checked)} />
                 <span>Has Online Servers</span>
@@ -1932,6 +1937,10 @@ export default function DevPortal({
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                 <input type="checkbox" checked={formIsMultiplayer} onChange={(e) => setFormIsMultiplayer(e.target.checked)} />
                 <span>Has Multiplayer Support</span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: formIsPublished ? 'var(--cyan)' : 'var(--orange)' }}>
+                <input type="checkbox" checked={formIsPublished} onChange={(e) => setFormIsPublished(e.target.checked)} />
+                <span>Publish to Public Hub Storefront (Visible on Main Hub)</span>
               </label>
             </div>
 
@@ -2001,6 +2010,17 @@ export default function DevPortal({
                               padding: '1px 4px'
                             }}>
                               {app.userPermission?.toUpperCase()}
+                            </span>
+                            <span style={{
+                              marginLeft: '8px',
+                              fontSize: '0.65rem',
+                              color: app.isPublished !== false ? '#10b981' : '#f59e0b',
+                              fontWeight: 'bold',
+                              border: `1px solid ${app.isPublished !== false ? '#10b981' : '#f59e0b'}`,
+                              borderRadius: '4px',
+                              padding: '1px 4px'
+                            }}>
+                              {app.isPublished !== false ? 'PUBLISHED' : 'HIDDEN / DRAFT'}
                             </span>
                           </div>
                         </div>

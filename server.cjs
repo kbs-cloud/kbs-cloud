@@ -378,7 +378,7 @@ app.post('/api/auth/backchannel-logout', async (req, res) => {
 
 app.get('/api/apps', async (req, res) => {
   try {
-    const rows = await dbAll('SELECT * FROM apps ORDER BY title ASC');
+    const rows = await dbAll('SELECT * FROM apps WHERE is_published = 1 ORDER BY title ASC');
     const parsed = rows.map(r => ({
       ...r,
       tags: r.tags ? JSON.parse(r.tags) : [],
@@ -386,6 +386,7 @@ app.get('/api/apps', async (req, res) => {
       systemRequirements: r.system_requirements ? JSON.parse(r.system_requirements) : {},
       isOnline: !!r.is_online,
       isMultiplayer: !!r.is_multiplayer,
+      isPublished: !!r.is_published,
       website: r.website || '',
       build_urls: r.build_urls ? JSON.parse(r.build_urls) : {}
     }));
@@ -716,6 +717,9 @@ app.get('/api/developer/apps', requireGlobalRole(['admin', 'developer']), async 
         tags: r.tags ? JSON.parse(r.tags) : [],
         features: r.features ? JSON.parse(r.features) : [],
         systemRequirements: r.system_requirements ? JSON.parse(r.system_requirements) : {},
+        isOnline: !!r.is_online,
+        isMultiplayer: !!r.is_multiplayer,
+        isPublished: !!r.is_published,
         website: r.website || '',
         build_urls: r.build_urls ? JSON.parse(r.build_urls) : {},
         userPermission: permission
@@ -782,7 +786,7 @@ app.post('/api/developer/upload-cover', requireGlobalRole(['admin', 'developer']
 });
 
 app.post('/api/developer/apps', requireGlobalRole(['admin', 'developer']), async (req, res) => {
-  const { id, title, developer, publisher, releaseDate, description, fullDescription, tags, features, systemRequirements, prodUrl, devUrl, githubUrl, downloadUrl, coverImage, icon, isOnline, isMultiplayer, website, buildUrls } = req.body;
+  const { id, title, developer, publisher, releaseDate, description, fullDescription, tags, features, systemRequirements, prodUrl, devUrl, githubUrl, downloadUrl, coverImage, icon, isOnline, isMultiplayer, website, buildUrls, isPublished, is_published } = req.body;
 
   if (!id || !title) {
     return res.status(400).json({ error: 'App ID and Title are required' });
@@ -801,15 +805,17 @@ app.post('/api/developer/apps', requireGlobalRole(['admin', 'developer']), async
     const appToken = 'kbs_token_' + crypto.randomBytes(16).toString('hex');
     const now = new Date().toISOString();
 
+    const pubFlag = isPublished !== undefined ? (isPublished ? 1 : 0) : (is_published !== undefined ? (is_published ? 1 : 0) : 1);
+
     await dbRun(
-      `INSERT INTO apps (id, title, developer, publisher, release_date, description, full_description, tags, features, system_requirements, prod_url, dev_url, github_url, download_url, cover_image, icon, is_online, is_multiplayer, app_token, website, build_urls, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO apps (id, title, developer, publisher, release_date, description, full_description, tags, features, system_requirements, prod_url, dev_url, github_url, download_url, cover_image, icon, is_online, is_multiplayer, app_token, website, build_urls, is_published, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id, title, developer || '', publisher || '', releaseDate || 'TBD',
         description || '', fullDescription || '',
         JSON.stringify(tags || []), JSON.stringify(features || []), JSON.stringify(systemRequirements || {}),
         prodUrl || '', devUrl || '', githubUrl || '', downloadUrl || '', coverImage || '', icon || '🎮',
-        isOnline ? 1 : 0, isMultiplayer ? 1 : 0, appToken, website || '', JSON.stringify(buildUrls || {}), now, now
+        isOnline ? 1 : 0, isMultiplayer ? 1 : 0, appToken, website || '', JSON.stringify(buildUrls || {}), pubFlag, now, now
       ]
     );
 
@@ -827,7 +833,7 @@ app.post('/api/developer/apps', requireGlobalRole(['admin', 'developer']), async
 
 app.put('/api/developer/apps/:id', requireAppPermission('write'), async (req, res) => {
   const appId = req.params.id;
-  const { title, developer, publisher, releaseDate, description, fullDescription, tags, features, systemRequirements, prodUrl, devUrl, githubUrl, downloadUrl, coverImage, icon, isOnline, isMultiplayer, website, buildUrls } = req.body;
+  const { title, developer, publisher, releaseDate, description, fullDescription, tags, features, systemRequirements, prodUrl, devUrl, githubUrl, downloadUrl, coverImage, icon, isOnline, isMultiplayer, website, buildUrls, isPublished, is_published } = req.body;
 
   try {
     const exists = await dbGet('SELECT id FROM apps WHERE id = ?', [appId]);
@@ -836,16 +842,18 @@ app.put('/api/developer/apps/:id', requireAppPermission('write'), async (req, re
     }
 
     const now = new Date().toISOString();
+    const pubFlag = isPublished !== undefined ? (isPublished ? 1 : 0) : (is_published !== undefined ? (is_published ? 1 : 0) : 1);
+
     await dbRun(
       `UPDATE apps 
-       SET title = ?, developer = ?, publisher = ?, release_date = ?, description = ?, full_description = ?, tags = ?, features = ?, system_requirements = ?, prod_url = ?, dev_url = ?, github_url = ?, download_url = ?, cover_image = ?, icon = ?, is_online = ?, is_multiplayer = ?, website = ?, build_urls = ?, updated_at = ?
+       SET title = ?, developer = ?, publisher = ?, release_date = ?, description = ?, full_description = ?, tags = ?, features = ?, system_requirements = ?, prod_url = ?, dev_url = ?, github_url = ?, download_url = ?, cover_image = ?, icon = ?, is_online = ?, is_multiplayer = ?, website = ?, build_urls = ?, is_published = ?, updated_at = ?
        WHERE id = ?`,
       [
         title, developer || '', publisher || '', releaseDate || '',
         description || '', fullDescription || '',
         JSON.stringify(tags || []), JSON.stringify(features || []), JSON.stringify(systemRequirements || {}),
         prodUrl || '', devUrl || '', githubUrl || '', downloadUrl || '', coverImage || '', icon || '🎮',
-        isOnline ? 1 : 0, isMultiplayer ? 1 : 0, website || '', JSON.stringify(buildUrls || {}), now, appId
+        isOnline ? 1 : 0, isMultiplayer ? 1 : 0, website || '', JSON.stringify(buildUrls || {}), pubFlag, now, appId
       ]
     );
 

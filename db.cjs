@@ -68,6 +68,7 @@ async function initDatabase() {
         app_token TEXT UNIQUE,
         website TEXT DEFAULT '',
         build_urls TEXT DEFAULT '{}',
+        is_published INTEGER DEFAULT 1,
         created_at TEXT,
         updated_at TEXT
       )
@@ -156,6 +157,11 @@ async function initDatabase() {
     } catch (err) {
       // column already exists, ignore
     }
+    try {
+      await dbRun('ALTER TABLE apps ADD COLUMN is_published INTEGER DEFAULT 1');
+    } catch (err) {
+      // column already exists, ignore
+    }
 
     // Seed default applications
     await seedDefaultApps();
@@ -193,8 +199,8 @@ async function seedDefaultApps() {
     const exists = await dbGet('SELECT id FROM apps WHERE id = ?', [appData.id]);
     if (!exists) {
       await dbRun(
-        `INSERT INTO apps (id, title, developer, publisher, release_date, description, full_description, tags, features, system_requirements, prod_url, dev_url, github_url, download_url, cover_image, icon, is_online, is_multiplayer, app_token, website, build_urls, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO apps (id, title, developer, publisher, release_date, description, full_description, tags, features, system_requirements, prod_url, dev_url, github_url, download_url, cover_image, icon, is_online, is_multiplayer, app_token, website, build_urls, is_published, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           appData.id,
           appData.title,
@@ -217,6 +223,7 @@ async function seedDefaultApps() {
           appData.app_token,
           appData.website || '',
           JSON.stringify(appData.build_urls || {}),
+          appData.isPublished !== false ? 1 : 0,
           now,
           now
         ]

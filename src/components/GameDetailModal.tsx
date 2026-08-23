@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, ExternalLink, Download, Cpu, Award, Globe, AlertTriangle, Monitor, Laptop, Smartphone, Terminal } from 'lucide-react';
 import type { Game, Achievement, UserProfile } from '../types';
-import { resolveImageUrl } from '../shared/offlineDb';
+import { resolveImageUrl, isBrowserOnly } from '../shared/offlineDb';
 
 const OS_PLATFORMS: Record<string, { name: string; icon: React.ReactNode }> = {
   windows: { name: 'Windows', icon: <Monitor size={16} /> },
@@ -115,8 +115,9 @@ export default function GameDetailModal({
               </>
             ) : (
               <>
-                {/* Web Game Main Actions */}
-                {installed ? (
+                {/* Web Game Main Actions. Browser-only games (nothing to
+                    download) skip the install step and play directly. */}
+                {installed || isBrowserOnly(game) ? (
                   <>
                     {isOffline && game.isOnline ? (
                       <button className="btn btn-secondary" disabled title="Requires active internet connection to authenticate.">
@@ -124,13 +125,15 @@ export default function GameDetailModal({
                       </button>
                     ) : (
                       <a href={getLaunchUrl(game)} target="_blank" rel="noreferrer" className="btn btn-primary">
-                        Launch Game {isOffline ? '(Offline)' : ''} <ExternalLink size={16} />
+                        {isBrowserOnly(game) ? 'Play in Browser' : `Launch Game ${isOffline ? '(Offline)' : ''}`} <ExternalLink size={16} />
                       </a>
                     )}
-                    
-                    <button className="btn btn-secondary text-danger" onClick={handleUninstall}>
-                      Uninstall
-                    </button>
+
+                    {installed && (
+                      <button className="btn btn-secondary text-danger" onClick={handleUninstall}>
+                        Uninstall
+                      </button>
+                    )}
                   </>
                 ) : (
                   <button 

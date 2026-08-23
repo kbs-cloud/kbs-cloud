@@ -42,6 +42,7 @@ export interface Game {
   icon: string;
   isOnline: boolean;
   isMultiplayer: boolean;
+  isPublished?: boolean;
   app_token?: string;
   userPermission?: 'admin' | 'write' | 'read';
 }

@@ -1,6 +1,6 @@
 import { Gamepad2, Search, ExternalLink, Info } from 'lucide-react';
 import type { Game } from '../types';
-import { resolveImageUrl } from '../shared/offlineDb';
+import { resolveImageUrl, isBrowserOnly } from '../shared/offlineDb';
 
 export interface StorefrontProps {
   games: Game[];
@@ -143,7 +143,7 @@ export default function Storefront({
                         >
                           Install
                         </button>
-                      ) : installedApps.includes(game.id) ? (
+                      ) : installedApps.includes(game.id) || isBrowserOnly(game) ? (
                         isOffline && game.isOnline ? (
                           <button className="btn btn-secondary btn-sm" disabled style={{ opacity: 0.5, cursor: 'not-allowed' }} title="Requires active internet connection.">
                             Locked
