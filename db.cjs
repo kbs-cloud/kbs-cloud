@@ -475,6 +475,40 @@ async function seedDefaultApps() {
     }
   });
 
+  await insertAppIfMissing({
+    id: 'thera',
+    title: 'Thera',
+    developer: 'KBS Cloud Games',
+    publisher: 'KBS Cloud',
+    release_date: 'August 2026',
+    description: 'An occult voxel RPG featuring multi-realm cosmology, fluid dynamics, copper electromechanics, pneumatic logistics, and alchemy.',
+    full_description: 'Step into Thera: Realms of Abyss & Empyrean, a dark medieval occult fantasy voxel RPG engine. Explore diverse mortal biomes, descend into the 3 circles of Infernum, or ascend to the Celestial Astral Void. Harness pneumatic vacuum logistics, Tesla exorcism coils, thaumaturgical ritual circles, and deep alchemical brewing.',
+    tags: ['RPG', 'Voxel', 'Occult', 'Multiplayer', 'Sandbox', '3D'],
+    features: [
+      '3D Simplex Cave Generator & Fluid Spread',
+      'Dynamic PBR Shading, Lighting & Ambient Occlusion',
+      'Electromechanics, Rails & Pneumatic Vacuum Logistics',
+      'Occult Alchemy, Exorcism Rites & Relic Binding',
+      'Multi-Realm Cosmology (Mortal, Infernum, Empyrean)'
+    ],
+    systemRequirements: {
+      os: 'Ubuntu 22.04+, Windows 10/11, macOS 12+',
+      cpu: 'Intel Core i5 / AMD Ryzen 5 or better',
+      memory: '4 GB RAM',
+      graphics: 'WebGL 2.0 / OpenGL 3.3 compatible GPU',
+      storage: '300 MB available space'
+    },
+    prod_url: 'https://thera.kbs-cloud.com',
+    dev_url: 'http://localhost:19010',
+    github_url: 'https://github.com/kbs-cloud/craft-realm',
+    download_url: 'https://github.com/kbs-cloud/craft-realm/releases',
+    cover_image: '/thera_cover.png',
+    icon: '⛏️',
+    isOnline: true,
+    isMultiplayer: true,
+    app_token: 'thera_token_dev_999'
+  });
+
   // 3. Seed Achievements
   const achievementsList = [
     // Star-Swarm

@@ -81,6 +81,15 @@ export default function App() {
 
   // Sync activeTab and selectedGame changes to the URL hash
   useEffect(() => {
+    // If games are still loading and there's a routeId in the current hash,
+    // avoid clearing the routeId before games finish fetching.
+    if (loadingGames) {
+      const { routeId } = parseHash();
+      if (routeId) {
+        return;
+      }
+    }
+
     const currentHash = window.location.hash;
     let newHash = `#${activeTab}`;
     if (selectedGame) {
@@ -95,7 +104,7 @@ export default function App() {
     if (window.location.hash !== newHash) {
       window.location.hash = newHash;
     }
-  }, [activeTab, selectedGame]);
+  }, [activeTab, selectedGame, loadingGames]);
 
   // Dynamic SEO Head Updates
   useEffect(() => {
@@ -170,26 +179,26 @@ export default function App() {
       const { tab, routeId } = parseHash();
 
       if ((validTabs as readonly string[]).includes(tab)) {
-        Promise.resolve().then(() => {
-          setActiveTab(tab as typeof validTabs[number]);
-          
-          if (routeId) {
-            if (games.length > 0) {
-              const effectiveRouteId = routeId === 'craft-realm' ? 'thera' : routeId;
-              const foundGame = games.find(g => g.id === effectiveRouteId);
-              if (foundGame) {
-                setSelectedGame(foundGame);
-                if (routeId === 'craft-realm') {
-                  window.location.hash = `#${tab}/thera`;
-                }
-              } else {
-                setSelectedGame(null);
+        setActiveTab(tab as typeof validTabs[number]);
+        
+        if (routeId) {
+          if (games.length > 0) {
+            const effectiveRouteId = routeId === 'craft-realm' ? 'thera' : routeId;
+            const foundGame = games.find(g => g.id === effectiveRouteId);
+            if (foundGame) {
+              setSelectedGame(foundGame);
+              if (routeId === 'craft-realm') {
+                window.location.hash = `#${tab}/thera`;
               }
+            } else if (!loadingGames) {
+              setSelectedGame(null);
             }
-          } else {
+          } else if (!loadingGames) {
             setSelectedGame(null);
           }
-        });
+        } else {
+          setSelectedGame(null);
+        }
       }
     };
 
@@ -200,7 +209,7 @@ export default function App() {
     return () => {
       window.removeEventListener('hashchange', syncFromHash);
     };
-  }, [games]);
+  }, [games, loadingGames]);
 
   // Auth protection redirect: if active tab requires user but loadingSession completes and user is null, fallback to 'store'
   useEffect(() => {
