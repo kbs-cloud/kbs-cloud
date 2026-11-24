@@ -69,6 +69,7 @@ async function initDatabase() {
         website TEXT DEFAULT '',
         build_urls TEXT DEFAULT '{}',
         is_published INTEGER DEFAULT 1,
+        google_scopes TEXT DEFAULT '',
         created_at TEXT,
         updated_at TEXT
       )
@@ -162,6 +163,13 @@ async function initDatabase() {
     } catch (err) {
       // column already exists, ignore
     }
+    try {
+      await dbRun("ALTER TABLE apps ADD COLUMN google_scopes TEXT DEFAULT ''");
+    } catch (err) {
+      if (!err || !String(err.message).toLowerCase().includes('duplicate column name')) {
+        throw err;
+      }
+    }
 
     // Seed default applications
     await seedDefaultApps();
@@ -199,8 +207,8 @@ async function seedDefaultApps() {
     const exists = await dbGet('SELECT id FROM apps WHERE id = ?', [appData.id]);
     if (!exists) {
       await dbRun(
-        `INSERT INTO apps (id, title, developer, publisher, release_date, description, full_description, tags, features, system_requirements, prod_url, dev_url, github_url, download_url, cover_image, icon, is_online, is_multiplayer, app_token, website, build_urls, is_published, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO apps (id, title, developer, publisher, release_date, description, full_description, tags, features, system_requirements, prod_url, dev_url, github_url, download_url, cover_image, icon, is_online, is_multiplayer, app_token, website, build_urls, is_published, google_scopes, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           appData.id,
           appData.title,
@@ -224,6 +232,7 @@ async function seedDefaultApps() {
           appData.website || '',
           JSON.stringify(appData.build_urls || {}),
           appData.isPublished !== false ? 1 : 0,
+          appData.google_scopes || '',
           now,
           now
         ]
@@ -507,6 +516,70 @@ async function seedDefaultApps() {
     isOnline: true,
     isMultiplayer: true,
     app_token: 'thera_token_dev_999'
+  });
+
+  await insertAppIfMissing({
+    id: 'proteintracker',
+    title: 'Protein Tracker',
+    developer: 'KBS Cloud',
+    publisher: 'KBS Cloud',
+    release_date: 'September 2026',
+    description: 'Track daily protein intake against your goals, with metric/imperial input, custom foods, an eating-window tracker, and kbs-cloud sync across web, desktop, and mobile.',
+    full_description: 'Track daily protein intake against your goals, with metric/imperial input, custom foods, an eating-window tracker, and kbs-cloud sync across web, desktop, and mobile.',
+    tags: ['Health', 'Nutrition', 'Fitness', 'Productivity', 'Tracker'],
+    features: [
+      'Multi-profile sub-accounts for shared devices',
+      'Universal food unit conversion (g, oz, count, ml, cup)',
+      'Eating window compliance indicator',
+      'Per-profile daily and weekly protein goals',
+      'Offline-first with KBS Cloud SSO sync'
+    ],
+    systemRequirements: {
+      os: 'Modern desktop or mobile browser',
+      memory: '512 MB RAM'
+    },
+    prod_url: 'https://proteintracker.kbs-cloud.com',
+    dev_url: 'http://localhost:28012',
+    github_url: 'https://github.com/kbs-cloud/proteintracker',
+    download_url: '',
+    cover_image: '/proteintracker_cover.png',
+    icon: '🥩',
+    isOnline: true,
+    isMultiplayer: false,
+    app_token: 'proteintracker_app_token',
+    website: 'https://proteintracker.kbs-cloud.com',
+    build_urls: {}
+  });
+
+  await insertAppIfMissing({
+    id: 'hifigemini',
+    title: 'HiFiGemini',
+    developer: 'KBS Cloud',
+    publisher: 'KBS Cloud',
+    release_date: 'November 2026',
+    description: 'AI-Curated YouTube Music Radio powered by Gemini & YouTube Data API v3',
+    full_description: 'AI-Curated YouTube Music Radio powered by Gemini & YouTube Data API v3',
+    tags: ['Music', 'AI', 'Radio', 'YouTube'],
+    features: [
+      'AI-curated music radio powered by Gemini',
+      'YouTube Data API v3 integration with KBS Cloud SSO',
+      'Desktop Tauri app and web client'
+    ],
+    systemRequirements: {
+      os: 'Windows 10/11, macOS 12+, Ubuntu 22.04+'
+    },
+    prod_url: 'https://hifigemini.kbs-cloud.com',
+    dev_url: 'http://127.0.0.1:13015',
+    github_url: '',
+    download_url: '',
+    cover_image: '',
+    icon: '🎵',
+    isOnline: true,
+    isMultiplayer: false,
+    app_token: 'hifigemini_app_token',
+    website: 'https://hifigemini.kbs-cloud.com',
+    build_urls: {},
+    google_scopes: 'https://www.googleapis.com/auth/youtube.readonly'
   });
 
   // 3. Seed Achievements
