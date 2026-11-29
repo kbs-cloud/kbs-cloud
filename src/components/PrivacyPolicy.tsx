@@ -90,11 +90,13 @@ export default function PrivacyPolicy({ onBack }: PrivacyPolicyProps) {
           background: 'var(--bg-glass)',
         }}>
           <p style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '12px', marginBottom: '24px' }}>
-            Last Updated: June 18, 2026
+            Last Updated: November 29, 2026
           </p>
 
           <Section title="1. OVERVIEW">
             This Privacy Policy describes how KBS Cloud ("the Hub") collects, uses, processes, and shares your information. KBS Cloud is a self-hostable open-source game storefront and achievement tracking service.
+            <p>HiFiGemini uses YouTube API Services. When you connect Google to HiFiGemini through KBS Cloud, KBS Identity stores OAuth tokens for the permissions you grant. HiFiGemini uses authorized channel and playlist data to display your library and can send selected track titles to Google Gemini to generate a station. Its embedded YouTube player loads content from YouTube. See the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+            <p>See the <a href="https://hifigemini.kbs-cloud.com/privacy">HiFiGemini Privacy Policy</a> for details about storage, cookies, sharing and privacy contacts. You can <a href="https://hifigemini.kbs-cloud.com/settings/taste">delete HiFiGemini session data</a> and separately <a href="https://security.google.com/settings/security/permissions">revoke KBS Cloud access in your Google Account</a>.</p>
           </Section>
 
           <Section title="2. INFORMATION WE COLLECT">
